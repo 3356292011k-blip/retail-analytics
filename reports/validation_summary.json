@@ -1,0 +1,39 @@
+{
+  "train_cutoff": "2011-06-01",
+  "feature_cutoff": "2011-09-01",
+  "eval_end": "2011-12-01",
+  "test_customers": 3317,
+  "test_repurchased": 1871,
+  "test_base_repurchase_rate": 0.5640639131745553,
+  "high_value_threshold_gbp": 1355.11,
+  "p99_monetary_cutoff_gbp": 14344.04,
+  "z_test_hv_vs_inactive": {
+    "rate_diff": 0.5115,
+    "z_stat": 18.64,
+    "p_value": 1.453122131527228e-77
+  },
+  "logistic_model": {
+    "train_customers": 2718,
+    "train_base_rate": 0.4963208241353937,
+    "feature_names": [
+      "intercept",
+      "log1p_recency",
+      "log1p_frequency",
+      "log1p_monetary",
+      "log1p_tenure"
+    ],
+    "weights": [
+      0.0748,
+      -0.1289,
+      0.8005,
+      0.385,
+      -0.0
+    ]
+  },
+  "checks": {
+    "回测客户数与截点前已知客户数对账": true,
+    "回测分层客户数不重不漏": true,
+    "回测未来回购率在0与1之间": true,
+    "模型 ROC-AUC 在合理区间": true
+  }
+}

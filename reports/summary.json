@@ -1,0 +1,18 @@
+{
+  "raw_rows": 541909,
+  "purchase_orders": 19960,
+  "input_sha256": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d",
+  "rfm_cutoff": "2011-12-01",
+  "duplicate_purchase_amount_gbp": 24573.74,
+  "duplicate_purchase_amount_share": 0.0023091039411808774,
+  "checks": {
+    "明细行数与去重记录对账": true,
+    "订单数与去重订单编号对账": true,
+    "月度正向金额与 Python 明细求和对账": true,
+    "取消贷记金额与 Python 明细求和对账": true,
+    "RFM 客户覆盖范围对账": true,
+    "RFM 金额与相同观察窗口对账": true,
+    "有效回购率在0与1之间": true,
+    "客户分层不重不漏": true
+  }
+}

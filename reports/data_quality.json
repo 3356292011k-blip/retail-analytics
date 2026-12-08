@@ -1,0 +1,21 @@
+{
+  "raw_rows": 541909,
+  "raw_invoice_ids": 25900,
+  "raw_customer_ids": 4372,
+  "first_timestamp": "2010-12-01 08:26:00",
+  "last_timestamp": "2011-12-09 12:50:00",
+  "missing_by_column": {
+    "InvoiceNo": 0,
+    "StockCode": 0,
+    "Description": 1454,
+    "Quantity": 0,
+    "InvoiceDate": 0,
+    "UnitPrice": 0,
+    "CustomerID": 135080,
+    "Country": 0
+  },
+  "exact_duplicate_rows_after_first": 5268,
+  "c_prefix_rows": 9288,
+  "negative_quantity_rows": 10624,
+  "nonpositive_price_rows": 2517
+}

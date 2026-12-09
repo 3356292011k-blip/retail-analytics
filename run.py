@@ -137,8 +137,8 @@ def write_validation_report(backtest, checks):
         "模型 / 基线": mod["model"],
         "ROC-AUC": mod["roc_auc"].map(lambda v: f"{v:.3f}"),
         "AUC 95% CI": [f"[{lo:.3f}, {hi:.3f}]" for lo, hi in zip(mod["auc_ci_low"], mod["auc_ci_high"])],
-        "较 Recency 差值 (p值)": [
-            "—" if row.model == "仅按最近购买时间 (Recency)" else f"{row.auc_diff_vs_recency:+.3f} (p={row.auc_diff_p_value:.3g})"
+        "较 Recency AUC 差值及 95% Bootstrap CI": [
+            "—" if row.model == "仅按最近购买时间 (Recency)" else f"{row.auc_diff_vs_recency:+.3f} [{row.auc_diff_ci_low:+.3f}, {row.auc_diff_ci_high:+.3f}]"
             for row in mod.itertuples(index=False)
         ],
         "PR-AUC": mod["pr_auc"].map(lambda v: f"{v:.3f}"),
@@ -175,14 +175,14 @@ def write_validation_report(backtest, checks):
 ## 实验设计（严格防止数据泄漏）
 
 - **测试集时间切分**：以 `{summary['feature_cutoff']}` 为历史截点，仅使用截点前的已知客户订单构造 R/F/M 与在网时长（Tenure）；在 `[{summary['feature_cutoff']}, {summary['eval_end']})` 共 3 个完整未来月份观察是否回购及未来消费额（剔除不完整的 2011 年 12 月）。
-- **时间前向训练（Walk-forward）**：逻辑回归仅在更早窗口（特征截止 `{summary['train_cutoff']}`，标签窗口 `[{summary['train_cutoff']}, {summary['feature_cutoff']})`）拟合，再零泄漏地外推预测 `{summary['feature_cutoff']}` 之后的回购。
+- **单次时间前向留出验证**：逻辑回归仅在更早窗口（特征截止 `{summary['train_cutoff']}`，标签窗口 `[{summary['train_cutoff']}, {summary['feature_cutoff']})`）拟合，再预测 `{summary['feature_cutoff']}` 之后的回购；尚未完成多窗口滚动验证。
 - **对比基线**：仅按最近购买时间排序（Recency-only）、经典 RFM 五分位加总得分、时间前向逻辑回归（对 `log1p(R/F/M/Tenure)` 做 L2 正则化 IRLS 拟合）。
 
 ## 核心结论
 
 1. **历史分层对未来回购具有显著区分度，但存在“高价值集中效应”。** 测试窗口共覆盖 {summary['test_customers']:,} 名历史已知客户，整体未来 3 个月回购率为 {summary['test_base_repurchase_rate']:.1%}。其中「高价值活跃」客户（仅占样本 {hv['customer_share']:.1%}）未来回购率达 {hv['repurchase_rate']:.1%}（95% Wilson CI: [{hv['ci_low']:.1%}, {hv['ci_high']:.1%}]），贡献了未来总消费的 {hv['future_spend_share']:.1%}；而「超过90天未购买」客户未来回购率为 {inact['repurchase_rate']:.1%}（95% Wilson CI: [{inact['ci_low']:.1%}, {inact['ci_high']:.1%}]）。两组回购率差值为 {z_res['rate_diff']:+.1%}（双样本比例 z 检验 $z={z_res['z_stat']:.2f}, p={z_res['p_value']:.2e}$）。
-2. **多维特征（F+M+Tenure）显著优于单一 Recency 排序。** 仅按最近购买时间排序的 OOT ROC-AUC 为 {rec_row['roc_auc']:.3f}，而时间前向逻辑回归达到 {lr_row['roc_auc']:.3f}（95% Bootstrap CI: [{lr_row['auc_ci_low']:.3f}, {lr_row['auc_ci_high']:.3f}]），AUC 提升 {lr_row['auc_diff_vs_recency']:+.3f}（成对 Bootstrap $p={lr_row['auc_diff_p_value']:.3g}$）；按模型得分触达前 20% 客户可实现 {lr_row['top20_lift']:.2f}x Lift，捕获 {lr_row['top20_capture_rate']:.1%} 的未来回购客户。
-3. **结论在多维度敏感性检验下稳健。** 无论是更换历史截点（8 月 / 10 月）、收紧高价值门槛（P90）、调整活跃/流失天数边界、改用扣除取消贷记的净消费金额，还是剔除历史消费 Top 1%（>£{summary['p99_monetary_cutoff_gbp']:,.2f}）的疑似批发大单客户，逻辑回归与 RFM 均保持稳定优于单一 Recency 基线。
+2. **多维特征优于单一 Recency 排序。** 仅按最近购买时间排序的 OOT ROC-AUC 为 {rec_row['roc_auc']:.3f}，时间前向逻辑回归达到 {lr_row['roc_auc']:.3f}（95% Bootstrap CI: [{lr_row['auc_ci_low']:.3f}, {lr_row['auc_ci_high']:.3f}]），AUC 差值 {lr_row['auc_diff_vs_recency']:+.3f}（成对 Bootstrap 95% CI: [{lr_row['auc_diff_ci_low']:+.3f}, {lr_row['auc_diff_ci_high']:+.3f}]）；按模型得分排序的前 20% 客户回购率相对总体为 {lr_row['top20_lift']:.2f}x，覆盖 {lr_row['top20_capture_rate']:.1%} 的未来回购客户。这是识别能力，不代表营销增量。
+3. **敏感性检验的支持范围有限。** 更换历史截点（8 月 / 10 月）时 RFM 得分仍优于单一 Recency；在固定的 9 月测试窗口内，调整门槛、金额口径及剔除历史消费 Top 1%（>£{summary['p99_monetary_cutoff_gbp']:,.2f}）客户后，逻辑回归仍优于单一 Recency。8 月和 10 月场景未训练逻辑回归。
 
 ## 分层外推表现（{summary['feature_cutoff']} -> {summary['eval_end']}）
 
@@ -208,6 +208,7 @@ def write_validation_report(backtest, checks):
 
 - **预测识别不等于因果增量**：高价值客户在自然状态下已有 {hv['repurchase_rate']:.1%} 的回购率，直接对其投放折扣可能导致补贴浪费；业务决策应通过随机对照实验（RCT）评估不同分层的**增量提升（Uplift）**。
 - **左截断与匿名订单边界**：样本起始于 2010-12-01，`tenure_days` 受限于数据起点；且 135,080 行缺失 `CustomerID` 的匿名订单未纳入客户级预测。
+- **不确定性**：Bootstrap 区间基于客户独立重采样，不能覆盖跨月份环境变化。共有 6 个变更场景加 1 个基准场景；这些场景不是 7 次独立的时间外验证。
 """
     (ROOT / "reports/validation_report.md").write_text(text, encoding="utf-8")
 

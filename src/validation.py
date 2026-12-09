@@ -129,7 +129,9 @@ def bootstrap_auc_ci(y_true, score_a, score_b=None, n_boot=400, seed=42):
         return ci_a, (np.nan, np.nan), np.nan
     diffs_arr = np.asarray(diffs, dtype=float)
     ci_diff = (float(np.percentile(diffs_arr, 2.5)), float(np.percentile(diffs_arr, 97.5)))
-    p_diff = 2.0 * min(float(np.mean(diffs_arr <= 0)), float(np.mean(diffs_arr >= 0)))
+    # 加一修正避免有限次重采样产生 p=0；更适合报告差值区间。
+    p_diff = 2.0 * min((int(np.sum(diffs_arr <= 0)) + 1) / (len(diffs_arr) + 1),
+                       (int(np.sum(diffs_arr >= 0)) + 1) / (len(diffs_arr) + 1))
     return ci_a, ci_diff, min(1.0, p_diff)
 
 
@@ -270,6 +272,8 @@ def _evaluate_models(test_df, train_df=None, monetary_col="monetary_gbp"):
             "auc_ci_low": ci_auc[0],
             "auc_ci_high": ci_auc[1],
             "auc_diff_vs_recency": auc - roc_auc_score(y_test, recency_score) if name != "仅按最近购买时间 (Recency)" else 0.0,
+            "auc_diff_ci_low": ci_diff[0],
+            "auc_diff_ci_high": ci_diff[1],
             "auc_diff_p_value": p_diff,
             "pr_auc": ap,
             "top20_repurchase_rate": top20_rate,

@@ -8,6 +8,7 @@ import pandas as pd
 from src.analysis import COLUMNS, build_database, calendar_months, prepare_lines, query
 from src.validation import (
     assign_rfm_segments,
+    bootstrap_auc_ci,
     evaluate_segments_oot,
     fit_logistic_regression,
     predict_logistic_proba,
@@ -61,6 +62,15 @@ class ValidationRulesTest(unittest.TestCase):
         self.assertAlmostEqual(roc_auc_score(y, [0.9, 0.8, 0.2, 0.1]), 1.0)
         self.assertAlmostEqual(roc_auc_score(y, [0.1, 0.2, 0.8, 0.9]), 0.0)
         self.assertAlmostEqual(roc_auc_score(y, [0.5, 0.5, 0.5, 0.5]), 0.5)
+
+    def test_bootstrap_reports_finite_resolution(self):
+        y = np.array([0, 1] * 50)
+        better = y.astype(float)
+        worse = 1 - better
+        auc_ci, diff_ci, p = bootstrap_auc_ci(y, better, worse, n_boot=100, seed=7)
+        self.assertGreater(p, 0)
+        self.assertGreater(diff_ci[0], 0)
+        self.assertLessEqual(auc_ci[1], 1)
 
     def test_wilson_ci_and_two_proportion_z_test(self):
         p, lo, hi = wilson_ci(30, 100)
